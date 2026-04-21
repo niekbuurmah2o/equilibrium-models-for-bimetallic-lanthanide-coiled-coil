@@ -1,0 +1,265 @@
+
+
+[General Information]
+Function Name = NJB_bs1_bs2_cooperativity_binding_v03a
+Brief Description = A binding model for systems offering two binding sites with different affinities and possible cooperativity also with two purity factors. For use with independent background signals for all datasets by not sharing the background parameter between the titrations.
+Function Source = N/A
+Number Of Parameters = 10
+Function Type = User-Defined
+Function Form = Equations
+Path = 
+Number Of Independent Variables = 4
+Number Of Dependent Variables = 1
+Function Model = Explicit
+Analytical Derivatives for User-Defined = 0
+
+
+[Fitting Parameters]
+Names = K1,K2,cooperativity,purityfactor1,purityfactor2,purityfactor3,response1,response2,settingscorrectionfactor,background
+Initial Values = 20000000(V),500000(V),1(F),1(F),1(F),1(F),100000000000(V),90000000000(V),2(V),240000(V)
+Meanings = ?,?,?,?,?,?,?,?,?,?
+Lower Bounds = 1(I, On),1(I, On),0(I, On),0(I, On),0(I, On),0(I, On),0(I, Off),--(I, Off),0(I, On),0(I, On)
+Upper Bounds = --(I, Off),--(I, Off),--(I, Off),--(I, Off),--(I, Off),--(I, Off),--(I, Off),--(I, Off),--(I, Off),--(I, Off)
+Naming Method = User-Defined
+Number Of Significant Digits = 0,0,0,0,0,0,0,0,0,0
+Unit = ,,,,,,,,,
+Format = --,--,--,--,--,--,--,--,--,--
+CustomDisplay = --,--,--,--,--,--,--,--,--,--
+
+
+[Independent Variables]
+binder = 
+host = 
+site = 
+settings = 
+
+
+[Dependent Variables]
+signal = 
+
+
+[Formula]
+
+
+
+double actualhost, hostfree, binderfree, siteoneoccupied_sitetwofree, siteonefree_sitetwooccupied, bothsitesoccupied;
+double a,b,c,d;
+double f,g,h;
+double i,j,k;
+double L,M,N,P;	
+int int_settings;
+int int_site;
+
+// Make the setting and site numbers integers
+int_settings = nint(settings);
+int_site = nint(site);
+
+// The following lines identify the coiled coil by which one of its binding sites gives rise to fluorescence.
+switch( int_site )
+{
+case 1:
+	actualhost = purityfactor1*host;
+	break;
+
+case 2:
+	actualhost = purityfactor2*host;
+	break;	
+	
+case 3:
+	actualhost = purityfactor3*host;
+	break;			
+}
+	
+//Define a, b, c and d
+a = cooperativity*K1*K2;
+b = cooperativity*K1*K2*(2*actualhost-binder)+(K1+K2);
+c = 1 + K1*actualhost + K2*actualhost - (K1+K2)*binder;
+d = -1*binder;
+
+// see http://www.1728.org/cubic2.htm for solution to cubic
+
+f = ((3*c/a)-(b^2/a^2))/3;
+g = ((2*(b^3)/(a^3))-(9*b*c/(a^2))+(27*d/a))/27;
+h = ((g^2)/4)+((f^3)/27);
+
+i = sqrt((g^2/4)-h);
+j = i^(1/3);
+k = acos(-1*(g / (2*i)));
+
+L = -1*j;
+M = cos(k/3);
+N = sqrt(3)*sin(k/3);
+P = -1*(b/(3*a));
+
+// From simulations with reasonable numbers, only one of the three solutions is the reasonable one and this always seems to be the same one
+
+binderfree = 2*j*cos(k/3)-(b/(3*a));
+hostfree = actualhost / (1 + (K1+K2)*binderfree + cooperativity*K1*K2*(binderfree^2));
+siteoneoccupied_sitetwofree = K1*hostfree*binderfree;
+siteonefree_sitetwooccupied = K2*hostfree*binderfree;
+bothsitesoccupied = cooperativity*K1*K2*hostfree*(binderfree^2);
+
+// calculated signal depends on settings (int_settings) and on binding site (int_site) 
+
+switch( int_settings )
+{
+// For settings 1:	
+case 1:    
+	
+	switch( int_site )
+	{
+	case 1:
+		signal = (background + response1*(siteoneoccupied_sitetwofree + bothsitesoccupied));
+	break;
+
+	case 2:
+		signal = (background + response2*(siteonefree_sitetwooccupied + bothsitesoccupied));
+	break;	
+	
+	case 3:
+		signal = (background + response1*(siteoneoccupied_sitetwofree + bothsitesoccupied) + response2*(siteonefree_sitetwooccupied + bothsitesoccupied));
+	break;			
+	}
+	
+break;
+
+// For settings 2:	
+case 2:   
+
+	switch( int_site )
+	{
+	case 1:
+		signal = (background + settingscorrectionfactor*response1*(siteoneoccupied_sitetwofree + bothsitesoccupied));
+	break;
+
+	case 2:
+		signal = (background + settingscorrectionfactor*response2*(siteonefree_sitetwooccupied + bothsitesoccupied));
+	break;	
+	
+	case 3:
+		signal = (background + settingscorrectionfactor*(response1*(siteoneoccupied_sitetwofree + bothsitesoccupied) + response2*(siteonefree_sitetwooccupied + bothsitesoccupied)));
+	break;			
+	}
+}
+
+	
+
+
+[Constraints]
+
+
+[Initializations]
+
+
+[After Fitting]
+
+
+[Constants]
+
+
+[Controls]
+General Linear Constraints = 0
+Initialization Scripts = 0
+Scripts After Fitting = 0
+Number Of Duplicates = N/A
+Duplicate Offset = N/A
+Duplicate Unit = N/A
+Generate Curves After Fitting = 1
+Curve Point Spacing = Uniform on X-Axis Scale
+Generate Peaks After Fitting = 1
+Generate Peaks During Fitting = 1
+Generate Peaks with Baseline = 1
+Paste Parameters to Plot After Fitting = 1
+Paste Parameters to Notes Window After Fitting = 1
+Generate Residuals After Fitting = 0
+Keep Parameters = 0
+Compile On Param Change Script = 1
+Enable Parameters Initialization = 1
+Treat All Numbers As Double = 1
+Use Initial Formula = 1
+AllowInitializingFixedParameters = 0
+
+
+[Compile Function]
+Compile = 1
+Compile Parameters Initialization = 1
+OnParamChangeScriptsEnabled = 0
+
+
+[Parameters Initialization]
+cooperativity = 1;
+purityfactor1 = 1;
+purityfactor2 = 1;
+purityfactor3 = 1;
+response1 = 1e11;
+response2 = 8e10;
+settingscorrectionfactor = 2;
+background = 2e5;
+
+
+[Origin C Function Header]
+#pragma numlittype(push, TRUE)
+#pragma numlittype(push, TRUE)
+#pragma numlittype(push, TRUE)
+#pragma numlittype(push, TRUE)
+#pragma numlittype(push, TRUE)
+#pragma numlittype(push, TRUE)
+#pragma numlittype(push, TRUE)
+#pragma numlittype(push, TRUE)
+#pragma numlittype(push, TRUE)
+#pragma numlittype(push, TRUE)
+#pragma numlittype(push, TRUE)
+#pragma numlittype(push, TRUE)
+#pragma numlittype(push, TRUE)
+#pragma warning(error : 15618)
+#include <origin.h>
+
+// Add your special include files here.
+// For example, if you want to fit with functions from the NAG library, 
+// add the header file for the NAG functions here.
+
+// Add code here for other Origin C functions that you want to define in this file,
+// and access in your fitting function.
+
+// You can access C functions defined in other files, if those files are loaded and compiled 
+// in your workspace, and the functions have been prototyped in a header file that you have
+// included above. 
+
+// You can access NLSF object methods and properties directly in your function code.
+
+// You should follow C-language syntax in defining your function. 
+// For instance, if your parameter name is P1, you cannot use p1 in your function code. 
+// When using fractions, remember that integer division such as 1/2 is equal to 0, and not 0.5
+// Use 0.5 or 1/2.0 to get the correct value.
+
+// For more information and examples, please refer to the "User-Defined Fitting Function" 
+// section of the Origin Help file.
+
+
+
+[Origin C Parameter Initialization Header]
+
+
+[Derived Parameter Settings]
+Unit = 
+Names = 
+Meanings = 
+
+
+
+[QuickCheck]
+binder=1E-4
+host=3E-5
+site=3
+settings=0
+K1=2E7
+K2=500000
+cooperativity=1
+purityfactor1=1
+purityfactor2=1
+purityfactor3=1
+response1=1E11
+response2=9E10
+settingscorrectionfactor=2
+background=240000
+
